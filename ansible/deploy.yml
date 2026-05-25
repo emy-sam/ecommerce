@@ -1,0 +1,51 @@
+---
+- name: Deploy ecommerce app
+  hosts: web
+  become: yes
+
+  tasks:
+    - name: Update system packages
+      dnf:
+        update_cache: yes
+
+    - name: Install Docker
+      dnf:
+        name: docker
+        state: present
+
+    - name: Start and enable Docker
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Install Docker Compose
+      shell: |
+        curl -SL "https://github.com/docker/compose/releases/download/v2.24.0/docker-compose-linux-x86_64" -o /usr/local/bin/docker-compose
+        chmod +x /usr/local/bin/docker-compose
+      args:
+        creates: /usr/local/bin/docker-compose
+
+    - name: Add ec2-user to docker group
+      user:
+        name: ec2-user
+        groups: docker
+        append: yes
+
+    - name: Create app directory
+      file:
+        path: /app
+        state: directory
+        owner: ec2-user
+        mode: '0755'
+
+    - name: Copy app files
+      copy:
+        src: ../app/
+        dest: /app/
+        owner: ec2-user
+
+    - name: Run docker compose
+      shell: /usr/local/bin/docker-compose up -d --build
+      args:
+        chdir: /app

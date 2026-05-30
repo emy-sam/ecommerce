@@ -1,5 +1,5 @@
 ---
-- name: Deploy ecommerce app
+-  name: Deploy ecommerce app
   hosts: web
   become: yes
 
@@ -44,6 +44,18 @@
         src: ../app/
         dest: /app/
         owner: ec2-user
+
+    # ========== DÉBUT DU NETTOYAGE ==========
+    - name: Stop and remove old containers (cleanup)
+      shell: /usr/local/bin/docker-compose down
+      args:
+        chdir: /app
+      ignore_errors: yes   # aucune erreur si le conteneur n'existe pas
+
+    - name: Remove unused Docker resources (cleanup)
+      shell: docker system prune -f
+      # --volumes n'est PAS utilisé pour protéger les données persistantes
+    # ========== FIN DU NETTOYAGE ==========
 
     - name: Run docker compose
       shell: /usr/local/bin/docker-compose up -d --build
